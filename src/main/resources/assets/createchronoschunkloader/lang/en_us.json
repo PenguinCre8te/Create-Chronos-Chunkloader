@@ -4,6 +4,7 @@
   "block.createchronoschunkloader.brass_anchor": "Brass Anchor (Prototype)",
   "createchronoschunkloader.anchor.prototype": "Prototype: chunk loading is not implemented",
   "createchronoschunkloader.anchor.charge": "Charge: %s seconds of active time",
+  "createchronoschunkloader.anchor.footprint": "Requested footprint: %s x %s chunks",
   "block.createchronoschunkloader.example_block": "Example Block",
   "item.createchronoschunkloader.example_item": "Example Item",
 

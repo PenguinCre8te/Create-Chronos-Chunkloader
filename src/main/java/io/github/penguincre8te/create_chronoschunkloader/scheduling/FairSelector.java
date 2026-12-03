@@ -24,6 +24,35 @@ public final class FairSelector {
     private UUID lastOwner;
     private final Map<UUID, Map<UUID, Double>> deficits = new HashMap<>();
 
+    /** A snapshot is a value copy; serializing it is the integration layer's responsibility. */
+    public record Snapshot(UUID lastOwner, Map<UUID, Map<UUID, Double>> deficits) {
+        public Snapshot {
+            Map<UUID, Map<UUID, Double>> copy = new HashMap<>();
+            deficits.forEach((owner, entries) -> {
+                if (owner == null || entries == null) throw new IllegalArgumentException("invalid owner state");
+                Map<UUID, Double> values = new HashMap<>();
+                entries.forEach((id, credit) -> {
+                    if (id == null || credit == null || !Double.isFinite(credit))
+                        throw new IllegalArgumentException("invalid deficit");
+                    values.put(id, credit);
+                });
+                copy.put(owner, Map.copyOf(values));
+            });
+            deficits = Map.copyOf(copy);
+        }
+    }
+
+    public Snapshot snapshot() {
+        return new Snapshot(lastOwner, deficits);
+    }
+
+    public void restore(Snapshot snapshot) {
+        if (snapshot == null) throw new IllegalArgumentException("null snapshot");
+        deficits.clear();
+        snapshot.deficits().forEach((owner, credit) -> deficits.put(owner, new HashMap<>(credit)));
+        lastOwner = snapshot.lastOwner();
+    }
+
     /**
      * At most one anchor per owner is selected. Extra capacity is left unused so
      * an owner's anchor count cannot increase its aggregate service entitlement.

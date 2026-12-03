@@ -51,6 +51,9 @@ public class AnchorBlockEntity extends KineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         super.addToGoggleTooltip(tooltip, sneaking);
         tooltip.add(Component.translatable("createchronoschunkloader.anchor.charge", remainingTicks / 20));
+        AnchorTier tier = ((AnchorBlock) getBlockState().getBlock()).isBrass() ? AnchorTier.BRASS : AnchorTier.ANDESITE;
+        int width = tier.width(getSpeed());
+        tooltip.add(Component.translatable("createchronoschunkloader.anchor.footprint", width, width));
         tooltip.add(Component.translatable("createchronoschunkloader.anchor.prototype"));
         return true;
     }

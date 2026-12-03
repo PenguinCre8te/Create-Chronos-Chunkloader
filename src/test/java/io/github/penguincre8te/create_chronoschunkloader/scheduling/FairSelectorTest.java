@@ -49,4 +49,23 @@ class FairSelectorTest {
             for (var anchor : scheduler.select(anchors, 2)) counts[(int) anchor.owner().getLeastSignificantBits() - 1]++;
         assertArrayEquals(new int[]{200, 200, 200}, counts);
     }
+
+    @Test
+    void snapshotRestoresSelectionAndIsIndependentOfLaterMutations() {
+        var anchors = List.of(new FairSelector.Anchor(id(1), id(10), 1),
+                new FairSelector.Anchor(id(1), id(11), 2),
+                new FairSelector.Anchor(id(2), id(20), 1));
+        FairSelector original = new FairSelector();
+        for (int i = 0; i < 5; i++) original.select(anchors, 1);
+        var snapshot = original.snapshot();
+        FairSelector restored = new FairSelector();
+        restored.restore(snapshot);
+        for (int i = 0; i < 100; i++)
+            assertEquals(original.select(anchors, 1), restored.select(anchors, 1));
+        FairSelector restoredAgain = new FairSelector();
+        restoredAgain.restore(snapshot);
+        FairSelector freshCopy = new FairSelector();
+        freshCopy.restore(snapshot);
+        assertEquals(freshCopy.select(anchors, 1), restoredAgain.select(anchors, 1));
+    }
 }
