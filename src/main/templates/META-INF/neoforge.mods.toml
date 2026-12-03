@@ -26,7 +26,7 @@ displayName="${mod_name}" #mandatory
 authors="penguincre8te"
 
 description='''
-placeholder_description
+Kinetic chunk-loading anchors for Create, charged by a player's hand crank.
 '''
 
 [[mixins]]

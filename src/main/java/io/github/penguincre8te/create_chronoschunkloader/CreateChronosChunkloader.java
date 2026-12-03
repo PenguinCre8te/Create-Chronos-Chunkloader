@@ -5,6 +5,9 @@ import com.simibubi.create.api.stress.BlockStressValues;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.AnchorBlock;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.AnchorBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.common.world.chunk.TicketController;
+import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 
 import com.mojang.logging.LogUtils;
 
@@ -39,6 +42,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class CreateChronosChunkloader {
     public static final String MODID = "createchronoschunkloader";
     public static final Logger LOGGER = LogUtils.getLogger();
+    public static final TicketController TICKETS = new TicketController(ResourceLocation.fromNamespaceAndPath(MODID, "anchor"), (level, helper) -> {
+        helper.getBlockTickets().keySet().forEach(helper::removeAllTickets);
+        helper.getEntityTickets().keySet().forEach(helper::removeAllTickets);
+    });
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
@@ -55,16 +62,18 @@ public class CreateChronosChunkloader {
     public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", new Item.Properties().food(new FoodProperties.Builder()
             .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CHRONOS_TAB = CREATIVE_MODE_TABS.register("chronos_anchor", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.createchronoschunkloader")) 
             .withTabsBefore(CreativeModeTabs.COMBAT)
-            .icon(() -> EXAMPLE_ITEM.get().getDefaultInstance())
+            .icon(() -> ANDESITE_ANCHOR_ITEM.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
-                output.accept(EXAMPLE_ITEM.get());
+                output.accept(ANDESITE_ANCHOR_ITEM.get());
+                output.accept(BRASS_ANCHOR_ITEM.get());
             }).build());
 
     public CreateChronosChunkloader(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(this::registerTickets);
 
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
@@ -76,6 +85,10 @@ public class CreateChronosChunkloader {
         modEventBus.addListener(this::addCreative);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    }
+
+    private void registerTickets(RegisterTicketControllersEvent event) {
+        event.register(TICKETS);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -96,7 +109,6 @@ public class CreateChronosChunkloader {
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
-            event.accept(EXAMPLE_BLOCK_ITEM);
             event.accept(ANDESITE_ANCHOR_ITEM);
             event.accept(BRASS_ANCHOR_ITEM);
         }

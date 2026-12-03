@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["GRG", "RCR", "GEG"],
+  "key": {
+    "G": {"item": "create:cogwheel"},
+    "R": {"item": "minecraft:redstone"},
+    "C": {"item": "create:andesite_casing"},
+    "E": {"item": "minecraft:ender_pearl"}
+  },
+  "result": {"id": "createchronoschunkloader:andesite_anchor", "count": 1}
+}

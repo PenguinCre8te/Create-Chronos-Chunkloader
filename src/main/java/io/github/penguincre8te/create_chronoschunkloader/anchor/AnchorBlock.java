@@ -26,6 +26,15 @@ public class AnchorBlock extends RotatedPillarKineticBlock implements IBE<Anchor
     public boolean isBrass() { return brass; }
 
     @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        AnchorBlockEntity anchor = getBlockEntity(level, pos);
+        return anchor == null ? 0 : anchor.comparatorSignal();
+    }
+
+    @Override
     public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState state, Direction face) {
         return face.getAxis() == state.getValue(AXIS);
     }

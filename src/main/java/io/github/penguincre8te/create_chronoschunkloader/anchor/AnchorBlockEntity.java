@@ -1,6 +1,8 @@
 package io.github.penguincre8te.create_chronoschunkloader.anchor;
 
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.penguincre8te.create_chronoschunkloader.CreateChronosChunkloader;
@@ -8,13 +10,33 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
-/** Anchor prototype. Scheduling and chunk tickets are deliberately not enabled yet. */
+/** Initial ticket-based loader; owner-fair scheduling is not yet integrated. */
 public class AnchorBlockEntity extends KineticBlockEntity {
     public static final long FULL_CHARGE_TICKS = 24L * 60 * 60 * 20;
     private UUID owner;
     private long remainingTicks;
+    private final Set<AnchorTier.Chunk> forced = new HashSet<>();
+    private int observedWidth;
+    private int stableWidth;
+    private int widthStableTicks;
+    private boolean active;
+    private int lastComparatorSignal;
+
+    public int comparatorSignal() {
+        return remainingTicks <= 0 ? 0 : (int) ((remainingTicks * 14) / FULL_CHARGE_TICKS) + 1;
+    }
+
+    private void updateComparator() {
+        int signal = comparatorSignal();
+        if (signal != lastComparatorSignal && level != null && !level.isClientSide) {
+            lastComparatorSignal = signal;
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
 
     public AnchorBlockEntity(BlockPos pos, BlockState state) {
         super(CreateChronosChunkloader.ANCHOR_ENTITY.get(), pos, state);
@@ -30,7 +52,80 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         if (owner == null) return;
         remainingTicks = FULL_CHARGE_TICKS;
         setChanged();
+        updateComparator();
         sendData();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        boolean online = serverLevel.getServer().getPlayerList().getPlayers().stream().anyMatch(player -> !(player instanceof FakePlayer));
+        float speed = getSpeed();
+        if (!online || owner == null || remainingTicks <= 0 || speed == 0) {
+            releaseAll(serverLevel);
+            observedWidth = stableWidth = widthStableTicks = 0;
+            setActive(false);
+            return;
+        }
+        AnchorTier tier = ((AnchorBlock) getBlockState().getBlock()).isBrass() ? AnchorTier.BRASS : AnchorTier.ANDESITE;
+        int width = tier.width(speed);
+        if (width != observedWidth) {
+            observedWidth = width;
+            widthStableTicks = 0;
+        } else if (widthStableTicks < 40) widthStableTicks++;
+        if (widthStableTicks >= 40) stableWidth = observedWidth;
+        if (stableWidth == 0) {
+            setActive(false);
+            return;
+        }
+        // Select a representative RPM for the stable width so the requested footprint
+        // does not change until speed has settled.
+        float representativeSpeed = tier == AnchorTier.ANDESITE ? (stableWidth == 1 ? 1 : 64)
+                : switch (stableWidth) { case 1 -> 1; case 2 -> 32; case 3 -> 64; case 4 -> 128; default -> 256; };
+        Set<AnchorTier.Chunk> target = Set.copyOf(tier.footprint(worldPosition.getX(), worldPosition.getZ(), representativeSpeed));
+        AnchorTier.Chunk add = target.stream().filter(chunk -> !forced.contains(chunk))
+                .min(java.util.Comparator.comparingInt(AnchorTier.Chunk::x).thenComparingInt(AnchorTier.Chunk::z)).orElse(null);
+        if (add != null) {
+            if (CreateChronosChunkloader.TICKETS.forceChunk(serverLevel, worldPosition, add.x(), add.z(), true, true)) forced.add(add);
+        } else {
+            AnchorTier.Chunk remove = forced.stream().filter(chunk -> !target.contains(chunk))
+                    .min(java.util.Comparator.comparingInt(AnchorTier.Chunk::x).thenComparingInt(AnchorTier.Chunk::z)).orElse(null);
+            if (remove != null) {
+                CreateChronosChunkloader.TICKETS.forceChunk(serverLevel, worldPosition, remove.x(), remove.z(), false, true);
+                forced.remove(remove);
+            }
+        }
+        setActive(forced.equals(target) && width == stableWidth);
+        if (active) {
+            remainingTicks--;
+            setChanged();
+            updateComparator();
+            if (remainingTicks == 0) {
+                releaseAll(serverLevel);
+                setActive(false);
+            } else if (remainingTicks % 20 == 0) sendData();
+        }
+    }
+
+    private void setActive(boolean value) {
+        if (active != value) {
+            active = value;
+            setChanged();
+            sendData();
+        }
+    }
+
+    private void releaseAll(ServerLevel serverLevel) {
+        for (AnchorTier.Chunk chunk : forced)
+            CreateChronosChunkloader.TICKETS.forceChunk(serverLevel, worldPosition, chunk.x(), chunk.z(), false, true);
+        forced.clear();
+    }
+
+    @Override
+    public void destroy() {
+        if (level instanceof ServerLevel serverLevel) releaseAll(serverLevel);
+        super.destroy();
     }
 
     @Override
@@ -38,6 +133,7 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         super.write(tag, registries, clientPacket);
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putLong("RemainingTicks", remainingTicks);
+        if (clientPacket) tag.putBoolean("Active", active);
     }
 
     @Override
@@ -45,16 +141,20 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         super.read(tag, registries, clientPacket);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         remainingTicks = Math.clamp(tag.getLong("RemainingTicks"), 0, FULL_CHARGE_TICKS);
+        if (clientPacket) active = tag.getBoolean("Active");
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         super.addToGoggleTooltip(tooltip, sneaking);
         tooltip.add(Component.translatable("createchronoschunkloader.anchor.charge", remainingTicks / 20));
+        tooltip.add(Component.translatable("createchronoschunkloader.anchor.owner", owner == null ? "—" : owner.toString()));
+        tooltip.add(Component.translatable("createchronoschunkloader.anchor.speed", Math.abs(getSpeed())));
         AnchorTier tier = ((AnchorBlock) getBlockState().getBlock()).isBrass() ? AnchorTier.BRASS : AnchorTier.ANDESITE;
         int width = tier.width(getSpeed());
         tooltip.add(Component.translatable("createchronoschunkloader.anchor.footprint", width, width));
-        tooltip.add(Component.translatable("createchronoschunkloader.anchor.prototype"));
+        tooltip.add(Component.translatable(active ? "createchronoschunkloader.anchor.active" : "createchronoschunkloader.anchor.paused"));
+        tooltip.add(Component.translatable("createchronoschunkloader.anchor.fairness_pending"));
         return true;
     }
 }
