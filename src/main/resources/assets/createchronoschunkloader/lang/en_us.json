@@ -1,0 +1,17 @@
+{
+  "itemGroup.createchronoschunkloader": "Example Mod Tab",
+  "block.createchronoschunkloader.andesite_anchor": "Andesite Anchor (Prototype)",
+  "block.createchronoschunkloader.brass_anchor": "Brass Anchor (Prototype)",
+  "createchronoschunkloader.anchor.prototype": "Prototype: chunk loading is not implemented",
+  "createchronoschunkloader.anchor.charge": "Charge: %s seconds of active time",
+  "block.createchronoschunkloader.example_block": "Example Block",
+  "item.createchronoschunkloader.example_item": "Example Item",
+
+  "createchronoschunkloader.configuration.title": "Create: Chronos Chunkloader  Configs",
+  "createchronoschunkloader.configuration.section.createchronoschunkloader.common.toml": "Create: Chronos Chunkloader  Configs",
+  "createchronoschunkloader.configuration.section.createchronoschunkloader.common.toml.title": "Create: Chronos Chunkloader  Configs",
+  "createchronoschunkloader.configuration.items": "Item List",
+  "createchronoschunkloader.configuration.logDirtBlock": "Log Dirt Block",
+  "createchronoschunkloader.configuration.magicNumberIntroduction": "Magic Number Text",
+  "createchronoschunkloader.configuration.magicNumber": "Magic Number"
+}

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.penguincre8te.create_chronoschunkloader.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["HandCrankBlockMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
