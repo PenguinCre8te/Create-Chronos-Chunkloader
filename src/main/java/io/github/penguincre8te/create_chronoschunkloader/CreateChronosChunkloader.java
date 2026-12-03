@@ -42,8 +42,8 @@ public class CreateChronosChunkloader {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
-    public static final DeferredBlock<AnchorBlock> ANDESITE_ANCHOR = BLOCKS.register("andesite_anchor", () -> new AnchorBlock(BlockBehaviour.Properties.of().strength(3.0f), false));
-    public static final DeferredBlock<AnchorBlock> BRASS_ANCHOR = BLOCKS.register("brass_anchor", () -> new AnchorBlock(BlockBehaviour.Properties.of().strength(3.0f), true));
+    public static final DeferredBlock<AnchorBlock> ANDESITE_ANCHOR = BLOCKS.register("andesite_anchor", () -> new AnchorBlock(BlockBehaviour.Properties.of().strength(3.0f).noOcclusion(), false));
+    public static final DeferredBlock<AnchorBlock> BRASS_ANCHOR = BLOCKS.register("brass_anchor", () -> new AnchorBlock(BlockBehaviour.Properties.of().strength(3.0f).noOcclusion(), true));
     public static final DeferredItem<BlockItem> ANDESITE_ANCHOR_ITEM = ITEMS.registerSimpleBlockItem("andesite_anchor", ANDESITE_ANCHOR);
     public static final DeferredItem<BlockItem> BRASS_ANCHOR_ITEM = ITEMS.registerSimpleBlockItem("brass_anchor", BRASS_ANCHOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AnchorBlockEntity>> ANCHOR_ENTITY = BLOCK_ENTITIES.register("anchor", () -> BlockEntityType.Builder.of(AnchorBlockEntity::new, ANDESITE_ANCHOR.get(), BRASS_ANCHOR.get()).build(null));

@@ -9,12 +9,19 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import io.github.penguincre8te.create_chronoschunkloader.client.AnchorRenderer;
 
 @Mod(value = CreateChronosChunkloader.MODID, dist = Dist.CLIENT)
 @EventBusSubscriber(modid = CreateChronosChunkloader.MODID, value = Dist.CLIENT)
 public class CreateChronosChunkloaderClient {
     public CreateChronosChunkloaderClient(ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+    }
+
+    @SubscribeEvent
+    static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(CreateChronosChunkloader.ANCHOR_ENTITY.get(), AnchorRenderer::new);
     }
 
     @SubscribeEvent

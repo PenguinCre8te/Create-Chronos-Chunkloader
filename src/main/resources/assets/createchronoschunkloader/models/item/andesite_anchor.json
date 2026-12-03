@@ -1,1 +1,1 @@
-{"parent":"createchronoschunkloader:block/andesite_anchor"}
+{"parent":"minecraft:item/generated","textures":{"layer0":"minecraft:block/glass","layer1":"minecraft:item/nether_star"}}
