@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import com.simibubi.create.api.stress.BlockStressValues;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.AnchorBlock;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.AnchorBlockEntity;
+import io.github.penguincre8te.create_chronoschunkloader.anchor.WinderItem;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
@@ -11,19 +12,13 @@ import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 
 import com.mojang.logging.LogUtils;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.MapColor;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
@@ -56,11 +51,8 @@ public class CreateChronosChunkloader {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AnchorBlockEntity>> ANCHOR_ENTITY = BLOCK_ENTITIES.register("anchor", () -> BlockEntityType.Builder.of(AnchorBlockEntity::new, ANDESITE_ANCHOR.get(), BRASS_ANCHOR.get()).build(null));
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    public static final DeferredBlock<Block> EXAMPLE_BLOCK = BLOCKS.registerSimpleBlock("example_block", BlockBehaviour.Properties.of().mapColor(MapColor.STONE));
-    public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("example_block", EXAMPLE_BLOCK);
-
-    public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", new Item.Properties().food(new FoodProperties.Builder()
-            .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
+    public static final DeferredItem<WinderItem> ANDESITE_WINDER = ITEMS.register("andesite_winder", () -> new WinderItem(new Item.Properties().stacksTo(1), AnchorBlockEntity.FULL_CHARGE_TICKS / 2));
+    public static final DeferredItem<WinderItem> BRASS_WINDER = ITEMS.register("brass_winder", () -> new WinderItem(new Item.Properties().stacksTo(1), AnchorBlockEntity.FULL_CHARGE_TICKS));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CHRONOS_TAB = CREATIVE_MODE_TABS.register("chronos_anchor", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.createchronoschunkloader")) 
@@ -69,6 +61,8 @@ public class CreateChronosChunkloader {
             .displayItems((parameters, output) -> {
                 output.accept(ANDESITE_ANCHOR_ITEM.get());
                 output.accept(BRASS_ANCHOR_ITEM.get());
+                output.accept(ANDESITE_WINDER.get());
+                output.accept(BRASS_WINDER.get());
             }).build());
 
     public CreateChronosChunkloader(IEventBus modEventBus, ModContainer modContainer) {
@@ -96,21 +90,16 @@ public class CreateChronosChunkloader {
             BlockStressValues.IMPACTS.register(ANDESITE_ANCHOR.get(), () -> 2.0);
             BlockStressValues.IMPACTS.register(BRASS_ANCHOR.get(), () -> 16.0);
         });
-        LOGGER.info("HELLO FROM COMMON SETUP");
-
-        if (Config.LOG_DIRT_BLOCK.getAsBoolean()) {
-            LOGGER.info("DIRT BLOCK >> {}", BuiltInRegistries.BLOCK.getKey(Blocks.DIRT));
-        }
-
-        LOGGER.info("{}{}", Config.MAGIC_NUMBER_INTRODUCTION.get(), Config.MAGIC_NUMBER.getAsInt());
-
-        Config.ITEM_STRINGS.get().forEach((item) -> LOGGER.info("ITEM >> {}", item));
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(ANDESITE_ANCHOR_ITEM);
             event.accept(BRASS_ANCHOR_ITEM);
+        }
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(ANDESITE_WINDER);
+            event.accept(BRASS_WINDER);
         }
     }
 

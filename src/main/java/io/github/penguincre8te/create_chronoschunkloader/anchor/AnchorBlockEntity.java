@@ -18,6 +18,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 public class AnchorBlockEntity extends KineticBlockEntity {
     public static final long FULL_CHARGE_TICKS = 24L * 60 * 60 * 20;
     private UUID owner;
+    private String ownerName;
     private long remainingTicks;
     private final Set<AnchorTier.Chunk> forced = new HashSet<>();
     private int observedWidth;
@@ -42,24 +43,38 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         super(CreateChronosChunkloader.ANCHOR_ENTITY.get(), pos, state);
     }
 
-    public void setOwner(UUID owner) {
+    public void setOwner(UUID owner, String ownerName) {
         this.owner = owner;
+        this.ownerName = ownerName;
         setChanged();
         sendData();
     }
 
     public void chargeFromCrank() {
-        if (owner == null) return;
-        remainingTicks = FULL_CHARGE_TICKS;
+        setCharge(FULL_CHARGE_TICKS);
+    }
+
+    public boolean setCharge(long ticks) {
+        if (owner == null) return false;
+        if (ticks < 0 || ticks > FULL_CHARGE_TICKS) throw new IllegalArgumentException("invalid charge");
+        remainingTicks = ticks;
         setChanged();
         updateComparator();
         sendData();
+        return true;
     }
 
     @Override
     public void tick() {
         super.tick();
         if (!(level instanceof ServerLevel serverLevel)) return;
+        if (owner != null && ownerName == null && serverLevel.getGameTime() % 200 == 0) {
+            serverLevel.getServer().getProfileCache().get(owner).ifPresent(profile -> {
+                ownerName = profile.getName();
+                setChanged();
+                sendData();
+            });
+        }
         boolean online = serverLevel.getServer().getPlayerList().getPlayers().stream().anyMatch(player -> !(player instanceof FakePlayer));
         float speed = getSpeed();
         if (!online || owner == null || remainingTicks <= 0 || speed == 0) {
@@ -132,6 +147,7 @@ public class AnchorBlockEntity extends KineticBlockEntity {
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         if (owner != null) tag.putUUID("Owner", owner);
+        if (ownerName != null) tag.putString("OwnerName", ownerName);
         tag.putLong("RemainingTicks", remainingTicks);
         if (clientPacket) tag.putBoolean("Active", active);
     }
@@ -140,6 +156,7 @@ public class AnchorBlockEntity extends KineticBlockEntity {
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        ownerName = tag.contains("OwnerName") && !tag.getString("OwnerName").isBlank() ? tag.getString("OwnerName") : null;
         remainingTicks = Math.clamp(tag.getLong("RemainingTicks"), 0, FULL_CHARGE_TICKS);
         if (clientPacket) active = tag.getBoolean("Active");
     }
@@ -148,7 +165,7 @@ public class AnchorBlockEntity extends KineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         super.addToGoggleTooltip(tooltip, sneaking);
         tooltip.add(Component.translatable("createchronoschunkloader.anchor.charge", remainingTicks / 20));
-        tooltip.add(Component.translatable("createchronoschunkloader.anchor.owner", owner == null ? "—" : owner.toString()));
+        tooltip.add(Component.translatable("createchronoschunkloader.anchor.owner", ownerName == null ? Component.translatable("createchronoschunkloader.anchor.unknown_owner") : Component.literal(ownerName)));
         tooltip.add(Component.translatable("createchronoschunkloader.anchor.speed", Math.abs(getSpeed())));
         AnchorTier tier = ((AnchorBlock) getBlockState().getBlock()).isBrass() ? AnchorTier.BRASS : AnchorTier.ANDESITE;
         int width = tier.width(getSpeed());

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"item": "create:hand_crank"},
+    {"item": "create:andesite_alloy"},
+    {"item": "minecraft:redstone"}
+  ],
+  "result": {"id": "createchronoschunkloader:andesite_winder", "count": 1}
+}
