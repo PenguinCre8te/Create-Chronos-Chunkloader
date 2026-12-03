@@ -11,6 +11,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
@@ -102,13 +103,17 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         AnchorTier.Chunk add = target.stream().filter(chunk -> !forced.contains(chunk))
                 .min(java.util.Comparator.comparingInt(AnchorTier.Chunk::x).thenComparingInt(AnchorTier.Chunk::z)).orElse(null);
         if (add != null) {
-            if (CreateChronosChunkloader.TICKETS.forceChunk(serverLevel, worldPosition, add.x(), add.z(), true, true)) forced.add(add);
+            if (CreateChronosChunkloader.TICKETS.forceChunk(serverLevel, worldPosition, add.x(), add.z(), true, true)) {
+                forced.add(add);
+                sendData();
+            }
         } else {
             AnchorTier.Chunk remove = forced.stream().filter(chunk -> !target.contains(chunk))
                     .min(java.util.Comparator.comparingInt(AnchorTier.Chunk::x).thenComparingInt(AnchorTier.Chunk::z)).orElse(null);
             if (remove != null) {
                 CreateChronosChunkloader.TICKETS.forceChunk(serverLevel, worldPosition, remove.x(), remove.z(), false, true);
                 forced.remove(remove);
+                sendData();
             }
         }
         setActive(forced.equals(target) && width == stableWidth);
@@ -132,9 +137,11 @@ public class AnchorBlockEntity extends KineticBlockEntity {
     }
 
     private void releaseAll(ServerLevel serverLevel) {
+        boolean changed = !forced.isEmpty();
         for (AnchorTier.Chunk chunk : forced)
             CreateChronosChunkloader.TICKETS.forceChunk(serverLevel, worldPosition, chunk.x(), chunk.z(), false, true);
         forced.clear();
+        if (changed) sendData();
     }
 
     @Override
@@ -149,7 +156,10 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         if (owner != null) tag.putUUID("Owner", owner);
         if (ownerName != null) tag.putString("OwnerName", ownerName);
         tag.putLong("RemainingTicks", remainingTicks);
-        if (clientPacket) tag.putBoolean("Active", active);
+        if (clientPacket) {
+            tag.putBoolean("Active", active);
+            tag.putLongArray("ForcedChunks", forced.stream().mapToLong(chunk -> ChunkPos.asLong(chunk.x(), chunk.z())).toArray());
+        }
     }
 
     @Override
@@ -158,7 +168,12 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         ownerName = tag.contains("OwnerName") && !tag.getString("OwnerName").isBlank() ? tag.getString("OwnerName") : null;
         remainingTicks = Math.clamp(tag.getLong("RemainingTicks"), 0, FULL_CHARGE_TICKS);
-        if (clientPacket) active = tag.getBoolean("Active");
+        if (clientPacket) {
+            active = tag.getBoolean("Active");
+            forced.clear();
+            for (long chunk : tag.getLongArray("ForcedChunks"))
+                forced.add(new AnchorTier.Chunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)));
+        }
     }
 
     @Override
@@ -170,6 +185,14 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         AnchorTier tier = ((AnchorBlock) getBlockState().getBlock()).isBrass() ? AnchorTier.BRASS : AnchorTier.ANDESITE;
         int width = tier.width(getSpeed());
         tooltip.add(Component.translatable("createchronoschunkloader.anchor.footprint", width, width));
+        tooltip.add(Component.translatable("createchronoschunkloader.anchor.ticket_count", forced.size()));
+        if (!forced.isEmpty()) {
+            int minX = forced.stream().mapToInt(AnchorTier.Chunk::x).min().orElseThrow();
+            int maxX = forced.stream().mapToInt(AnchorTier.Chunk::x).max().orElseThrow();
+            int minZ = forced.stream().mapToInt(AnchorTier.Chunk::z).min().orElseThrow();
+            int maxZ = forced.stream().mapToInt(AnchorTier.Chunk::z).max().orElseThrow();
+            tooltip.add(Component.translatable("createchronoschunkloader.anchor.ticket_bounds", minX, maxX, minZ, maxZ));
+        }
         tooltip.add(Component.translatable(active ? "createchronoschunkloader.anchor.active" : "createchronoschunkloader.anchor.paused"));
         tooltip.add(Component.translatable("createchronoschunkloader.anchor.fairness_pending"));
         return true;
