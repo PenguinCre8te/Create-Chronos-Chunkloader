@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.penguincre8te.create_chronoschunkloader.CreateChronosChunkloader;
 import io.github.penguincre8te.create_chronoschunkloader.scheduling.LoaderRegistry;
+import io.github.penguincre8te.create_chronoschunkloader.scheduling.LoadedSchedulerEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
-/** Initial ticket-based loader; owner-fair scheduling is not yet integrated. */
+/** Ticket-based loader; the current scheduler can only see loaded block entities. */
 public class AnchorBlockEntity extends KineticBlockEntity {
     public static final long FULL_CHARGE_TICKS = 24L * 60 * 60 * 20;
     private UUID owner;
@@ -88,6 +89,11 @@ public class AnchorBlockEntity extends KineticBlockEntity {
         if (!online || owner == null || remainingTicks <= 0 || speed == 0) {
             releaseAll(serverLevel);
             observedWidth = stableWidth = widthStableTicks = 0;
+            setActive(false);
+            return;
+        }
+        if (!LoadedSchedulerEvents.observe(serverLevel, worldPosition, owner, active)) {
+            releaseAll(serverLevel);
             setActive(false);
             return;
         }

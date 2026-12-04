@@ -15,6 +15,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.IntValue MAX_LOADED_SLOTS = BUILDER
+            .comment("Maximum concurrently scheduled loaded Chronos loaders. Unloaded loaders are not yet awakened automatically.")
+            .defineInRange("maxLoadedLoaderSlots", 4, 1, 256);
+
     public static final ModConfigSpec.BooleanValue LOG_DIRT_BLOCK = BUILDER
             .comment("Whether to log the dirt block on common setup")
             .define("logDirtBlock", true);

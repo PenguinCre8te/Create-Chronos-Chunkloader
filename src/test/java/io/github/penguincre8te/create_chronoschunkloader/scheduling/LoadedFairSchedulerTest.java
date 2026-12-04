@@ -1,0 +1,32 @@
+package io.github.penguincre8te.create_chronoschunkloader.scheduling;
+
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class LoadedFairSchedulerTest {
+    private static UUID id(long id) { return new UUID(0, id); }
+    @Test
+    void loadedOwnersShareActualTimeAndHandoffsReleaseFirst() {
+        var scheduler = new LoadedFairScheduler(10000, 20);
+        var a = new ServiceFairSelector.Loader(id(1), id(11), 1);
+        var b = new ServiceFairSelector.Loader(id(2), id(12), 1);
+        int aTicks = 0, bTicks = 0;
+        boolean sawBarrier = false;
+        for (int tick = 0; tick < 2000; tick++) {
+            boolean activeA = scheduler.admitted(a.id()), activeB = scheduler.admitted(b.id());
+            assertFalse(activeA && activeB);
+            if (activeA) aTicks++;
+            if (activeB) bTicks++;
+            if (tick > 30 && !activeA && !activeB) sawBarrier = true;
+            for (var loader : List.of(a, b)) scheduler.observe(loader, scheduler.admitted(loader.id()));
+            scheduler.endTick(true, 1);
+        }
+        assertTrue(sawBarrier);
+        assertTrue(Math.abs(aTicks - bTicks) <= 20, aTicks + " vs " + bTicks);
+        scheduler.endTick(false, 1);
+        assertFalse(scheduler.admitted(a.id()));
+        assertFalse(scheduler.admitted(b.id()));
+    }
+}

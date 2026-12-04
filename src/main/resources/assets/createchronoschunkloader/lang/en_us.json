@@ -6,7 +6,7 @@
   "item.createchronoschunkloader.brass_winder": "Brass Winder",
   "createchronoschunkloader.anchor.active": "Loading chunks",
   "createchronoschunkloader.anchor.paused": "Paused or preparing chunks",
-  "createchronoschunkloader.anchor.fairness_pending": "Fair scheduling not yet enabled",
+  "createchronoschunkloader.anchor.fairness_pending": "Fair scheduling: loaded loaders only",
   "createchronoschunkloader.anchor.charge": "Charge: %s seconds of active time",
   "createchronoschunkloader.anchor.owner": "Owner: %s",
   "createchronoschunkloader.anchor.unknown_owner": "Unknown",

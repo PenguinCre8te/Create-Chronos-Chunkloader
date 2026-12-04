@@ -5,6 +5,7 @@ import com.simibubi.create.api.stress.BlockStressValues;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.AnchorBlock;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.AnchorBlockEntity;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.WinderItem;
+import io.github.penguincre8te.create_chronoschunkloader.scheduling.LoadedSchedulerEvents;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
@@ -77,6 +78,9 @@ public class CreateChronosChunkloader {
 
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.addListener(TicketCommands::register);
+        NeoForge.EVENT_BUS.addListener(LoadedSchedulerEvents::onTick);
+        NeoForge.EVENT_BUS.addListener(LoadedSchedulerEvents::onStop);
+        NeoForge.EVENT_BUS.addListener(LoadedSchedulerEvents::onStopping);
 
         modEventBus.addListener(this::addCreative);
 
