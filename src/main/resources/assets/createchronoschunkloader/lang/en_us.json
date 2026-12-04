@@ -1,7 +1,7 @@
 {
   "itemGroup.createchronoschunkloader": "Create: Chronos Anchor",
-  "block.createchronoschunkloader.andesite_anchor": "Andesite Anchor",
-  "block.createchronoschunkloader.brass_anchor": "Brass Anchor",
+  "block.createchronoschunkloader.andesite_anchor": "Andesite Loader",
+  "block.createchronoschunkloader.brass_anchor": "Brass Loader",
   "item.createchronoschunkloader.andesite_winder": "Andesite Winder",
   "item.createchronoschunkloader.brass_winder": "Brass Winder",
   "createchronoschunkloader.anchor.active": "Loading chunks",

@@ -2,11 +2,12 @@
   "type": "create:mechanical_crafting",
   "accept_mirrored": false,
   "category": "misc",
-  "pattern": [" PEP ", "PBCBP", "ECNCE", "PBCBP", " PEP "],
+  "pattern": [" PEP ", "FBCBF", "ECNCE", "FBCBF", " PEP "],
   "key": {
     "P": {"item": "create:precision_mechanism"},
     "E": {"item": "create:electron_tube"},
     "B": {"item": "create:brass_casing"},
+    "F": {"item": "create:framed_glass"},
     "C": {"item": "create:cogwheel"},
     "N": {"item": "minecraft:nether_star"}
   },

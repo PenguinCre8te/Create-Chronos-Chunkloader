@@ -29,6 +29,7 @@ public class CreateChronosChunkloaderClient {
     static void registerModels(ModelEvent.RegisterAdditional event) {
         event.register(AnchorRenderer.ANDESITE_CORE);
         event.register(AnchorRenderer.BRASS_CORE);
+        event.register(AnchorRenderer.SHAFT);
     }
 
     @SubscribeEvent
