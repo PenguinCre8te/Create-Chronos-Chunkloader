@@ -10,6 +10,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import io.github.penguincre8te.create_chronoschunkloader.client.AnchorRenderer;
 
 @Mod(value = CreateChronosChunkloader.MODID, dist = Dist.CLIENT)
@@ -22,6 +23,12 @@ public class CreateChronosChunkloaderClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(CreateChronosChunkloader.ANCHOR_ENTITY.get(), AnchorRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void registerModels(ModelEvent.RegisterAdditional event) {
+        event.register(AnchorRenderer.ANDESITE_CORE);
+        event.register(AnchorRenderer.BRASS_CORE);
     }
 
     @SubscribeEvent

@@ -1,1 +1,16 @@
-{"variants":{"axis=x":{"model":"createchronoschunkloader:block/andesite_anchor"},"axis=y":{"model":"createchronoschunkloader:block/andesite_anchor"},"axis=z":{"model":"createchronoschunkloader:block/andesite_anchor"}}}
+{
+  "variants": {
+    "axis=y": {
+      "model": "createchronoschunkloader:block/andesite_anchor"
+    },
+    "axis=z": {
+      "model": "createchronoschunkloader:block/andesite_anchor",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "createchronoschunkloader:block/andesite_anchor",
+      "x": 90,
+      "y": 90
+    }
+  }
+}
