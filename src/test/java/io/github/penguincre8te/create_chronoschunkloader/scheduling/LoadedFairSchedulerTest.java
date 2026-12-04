@@ -29,4 +29,22 @@ class LoadedFairSchedulerTest {
         assertFalse(scheduler.admitted(a.id()));
         assertFalse(scheduler.admitted(b.id()));
     }
+
+    @Test
+    void unloadedCandidateCanBeAdmittedWhenProbedAgain() {
+        var scheduler = new LoadedFairScheduler(10000, 200);
+        var a = new ServiceFairSelector.Loader(id(1), id(11), 1);
+        var b = new ServiceFairSelector.Loader(id(2), id(12), 1);
+        boolean bWasAdmitted = false;
+        for (int tick = 0; tick < 1200; tick++) {
+            boolean probeB = tick >= 300 && tick < 600;
+            boolean activeA = scheduler.admitted(a.id());
+            boolean activeB = scheduler.admitted(b.id());
+            if (activeB) bWasAdmitted = true;
+            if (activeA || !probeB) scheduler.observe(a, activeA);
+            if (probeB || activeB) scheduler.observe(b, activeB);
+            scheduler.endTick(true, 1);
+        }
+        assertTrue(bWasAdmitted);
+    }
 }

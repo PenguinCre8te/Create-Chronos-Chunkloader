@@ -6,6 +6,7 @@ import io.github.penguincre8te.create_chronoschunkloader.anchor.AnchorBlock;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.AnchorBlockEntity;
 import io.github.penguincre8te.create_chronoschunkloader.anchor.WinderItem;
 import io.github.penguincre8te.create_chronoschunkloader.scheduling.LoadedSchedulerEvents;
+import io.github.penguincre8te.create_chronoschunkloader.scheduling.LoaderWakeEvents;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
@@ -40,6 +41,10 @@ public class CreateChronosChunkloader {
     public static final String MODID = "createchronoschunkloader";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final TicketController TICKETS = new TicketController(ResourceLocation.fromNamespaceAndPath(MODID, "anchor"), (level, helper) -> {
+        helper.getBlockTickets().keySet().forEach(helper::removeAllTickets);
+        helper.getEntityTickets().keySet().forEach(helper::removeAllTickets);
+    });
+    public static final TicketController WAKE_TICKETS = new TicketController(ResourceLocation.fromNamespaceAndPath(MODID, "wake"), (level, helper) -> {
         helper.getBlockTickets().keySet().forEach(helper::removeAllTickets);
         helper.getEntityTickets().keySet().forEach(helper::removeAllTickets);
     });
@@ -81,6 +86,9 @@ public class CreateChronosChunkloader {
         NeoForge.EVENT_BUS.addListener(LoadedSchedulerEvents::onTick);
         NeoForge.EVENT_BUS.addListener(LoadedSchedulerEvents::onStop);
         NeoForge.EVENT_BUS.addListener(LoadedSchedulerEvents::onStopping);
+        NeoForge.EVENT_BUS.addListener(LoaderWakeEvents::onTick);
+        NeoForge.EVENT_BUS.addListener(LoaderWakeEvents::onStopping);
+        NeoForge.EVENT_BUS.addListener(LoaderWakeEvents::onStopped);
 
         modEventBus.addListener(this::addCreative);
 
@@ -89,6 +97,7 @@ public class CreateChronosChunkloader {
 
     private void registerTickets(RegisterTicketControllersEvent event) {
         event.register(TICKETS);
+        event.register(WAKE_TICKETS);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
