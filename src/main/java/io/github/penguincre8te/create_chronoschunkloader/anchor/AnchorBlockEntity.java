@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.UUID;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.penguincre8te.create_chronoschunkloader.CreateChronosChunkloader;
+import io.github.penguincre8te.create_chronoschunkloader.scheduling.LoaderRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -27,6 +28,7 @@ public class AnchorBlockEntity extends KineticBlockEntity {
     private int widthStableTicks;
     private boolean active;
     private int lastComparatorSignal;
+    private boolean registryRegistered;
 
     public int comparatorSignal() {
         return remainingTicks <= 0 ? 0 : (int) ((remainingTicks * 14) / FULL_CHARGE_TICKS) + 1;
@@ -47,6 +49,7 @@ public class AnchorBlockEntity extends KineticBlockEntity {
     public void setOwner(UUID owner, String ownerName) {
         this.owner = owner;
         this.ownerName = ownerName;
+        registryRegistered = false;
         setChanged();
         sendData();
     }
@@ -69,6 +72,10 @@ public class AnchorBlockEntity extends KineticBlockEntity {
     public void tick() {
         super.tick();
         if (!(level instanceof ServerLevel serverLevel)) return;
+        if (owner != null && !registryRegistered) {
+            LoaderRegistry.get(serverLevel.getServer()).register(registryKey(serverLevel), owner);
+            registryRegistered = true;
+        }
         if (owner != null && ownerName == null && serverLevel.getGameTime() % 200 == 0) {
             serverLevel.getServer().getProfileCache().get(owner).ifPresent(profile -> {
                 ownerName = profile.getName();
@@ -146,8 +153,15 @@ public class AnchorBlockEntity extends KineticBlockEntity {
 
     @Override
     public void destroy() {
-        if (level instanceof ServerLevel serverLevel) releaseAll(serverLevel);
+        if (level instanceof ServerLevel serverLevel) {
+            releaseAll(serverLevel);
+            LoaderRegistry.get(serverLevel.getServer()).remove(registryKey(serverLevel));
+        }
         super.destroy();
+    }
+
+    private LoaderRegistry.Key registryKey(ServerLevel serverLevel) {
+        return new LoaderRegistry.Key(serverLevel.dimension().location(), worldPosition);
     }
 
     @Override
