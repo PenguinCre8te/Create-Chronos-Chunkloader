@@ -18,9 +18,7 @@ public final class ChronosPonder implements PonderPlugin {
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.addStoryBoard(id("andesite_anchor"), "andesite_loader", ChronosPonder::andesite);
-        helper.addStoryBoard(id("andesite_winder"), "andesite_loader", ChronosPonder::andesite);
         helper.addStoryBoard(id("brass_anchor"), "brass_loader", ChronosPonder::brass);
-        helper.addStoryBoard(id("brass_winder"), "brass_loader", ChronosPonder::brass);
     }
 
     private static ResourceLocation id(String path) {
