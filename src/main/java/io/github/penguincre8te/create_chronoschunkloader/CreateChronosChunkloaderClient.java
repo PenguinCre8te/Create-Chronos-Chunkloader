@@ -12,6 +12,8 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import io.github.penguincre8te.create_chronoschunkloader.client.AnchorRenderer;
+import io.github.penguincre8te.create_chronoschunkloader.client.ChronosPonder;
+import net.createmod.ponder.foundation.PonderIndex;
 
 @Mod(value = CreateChronosChunkloader.MODID, dist = Dist.CLIENT)
 @EventBusSubscriber(modid = CreateChronosChunkloader.MODID, value = Dist.CLIENT)
@@ -34,6 +36,7 @@ public class CreateChronosChunkloaderClient {
 
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> PonderIndex.addPlugin(new ChronosPonder()));
         CreateChronosChunkloader.LOGGER.info("HELLO FROM CLIENT SETUP");
         CreateChronosChunkloader.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
     }
