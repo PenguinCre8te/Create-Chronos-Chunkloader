@@ -1,15 +1,5 @@
 package io.github.penguincre8te.create_chronoschunkloader;
 
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class Config {
@@ -19,25 +9,22 @@ public class Config {
             .comment("Maximum concurrently scheduled loaders across all owners. Eligible loaders of each observed owner are admitted as a group.")
             .defineInRange("maxLoadedLoaderSlots", 64, 1, 256);
 
-    public static final ModConfigSpec.BooleanValue LOG_DIRT_BLOCK = BUILDER
-            .comment("Whether to log the dirt block on common setup")
-            .define("logDirtBlock", true);
+    public static final ModConfigSpec.BooleanValue WAKE_ENABLED = BUILDER
+            .comment("Periodically probe registered unloaded loaders while players are online. Probes temporarily tick the loader's chunk, even if it stays paused.")
+            .define("wakeEnabled", true);
 
-    public static final ModConfigSpec.IntValue MAGIC_NUMBER = BUILDER
-            .comment("A magic number")
-            .defineInRange("magicNumber", 42, 0, Integer.MAX_VALUE);
+    public static final ModConfigSpec.IntValue WAKE_PROBE_TICKS = BUILDER
+            .comment("How long a loaded probe remains ticking, in server ticks (20 ticks = 1 second). Minimum 300 accommodates the scheduler and kinetic settling.")
+            .defineInRange("wakeProbeTicks", 300, 300, 12000);
 
-    public static final ModConfigSpec.ConfigValue<String> MAGIC_NUMBER_INTRODUCTION = BUILDER
-            .comment("What you want the introduction message to be for the magic number")
-            .define("magicNumberIntroduction", "The magic number is... ");
+    public static final ModConfigSpec.IntValue WAKE_LOAD_TIMEOUT_TICKS = BUILDER
+            .comment("Maximum ticks spent waiting for a probe chunk to load; this does not limit the subsequent loaded probe.")
+            .defineInRange("wakeLoadTimeoutTicks", 1200, 40, 72000);
 
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> ITEM_STRINGS = BUILDER
-            .comment("A list of items to log on common setup.")
-            .defineListAllowEmpty("items", List.of("minecraft:iron_ingot"), () -> "", Config::validateItemName);
+    public static final ModConfigSpec.IntValue WAKE_RETRY_DELAY_TICKS = BUILDER
+            .comment("Minimum online server ticks before probing the same loader again. More loaders can increase the wait.")
+            .defineInRange("wakeRetryDelayTicks", 1200, 20, 72000);
 
     static final ModConfigSpec SPEC = BUILDER.build();
 
-    private static boolean validateItemName(final Object obj) {
-        return obj instanceof String itemName && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemName));
-    }
 }

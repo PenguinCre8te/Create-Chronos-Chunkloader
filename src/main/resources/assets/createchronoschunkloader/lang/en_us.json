@@ -32,7 +32,5 @@
   "createchronoschunkloader.configuration.section.createchronoschunkloader.common.toml": "Create: Chronos Chunkloader  Configs",
   "createchronoschunkloader.configuration.section.createchronoschunkloader.common.toml.title": "Create: Chronos Chunkloader  Configs",
   "createchronoschunkloader.configuration.items": "Item List",
-  "createchronoschunkloader.configuration.logDirtBlock": "Log Dirt Block",
-  "createchronoschunkloader.configuration.magicNumberIntroduction": "Magic Number Text",
-  "createchronoschunkloader.configuration.magicNumber": "Magic Number"
+  "createchronoschunkloader.configuration.logDirtBlock": "Log Dirt Block"
 }
