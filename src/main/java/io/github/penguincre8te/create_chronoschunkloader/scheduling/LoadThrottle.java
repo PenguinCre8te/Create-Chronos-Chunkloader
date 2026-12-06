@@ -1,6 +1,6 @@
 package io.github.penguincre8te.create_chronoschunkloader.scheduling;
 
-/** Server-independent capacity controller. MSPT excludes Minecraft's deliberate idle sleep. */
+/** Server-independent capacity controller for effective tick duration and heap pressure. */
 public final class LoadThrottle {
     private static final double EMERGENCY_MSPT = 1000.0 / 15.0;
     private static final double RECOVERY_MSPT = 1000.0 / 19.0;
@@ -13,6 +13,14 @@ public final class LoadThrottle {
     public LoadThrottle(int stepTicks) {
         if (stepTicks < 1) throw new IllegalArgumentException("invalid step interval");
         this.stepTicks = stepTicks;
+    }
+
+    /** Include the configured tick-rate cap as well as measured processing time. */
+    public static double effectiveMspt(double processingMspt, double targetTicksPerSecond) {
+        if (!Double.isFinite(processingMspt) || processingMspt < 0
+                || !Double.isFinite(targetTicksPerSecond) || targetTicksPerSecond <= 0)
+            throw new IllegalArgumentException("invalid tick rate");
+        return Math.max(processingMspt, 1000.0 / targetTicksPerSecond);
     }
 
     public int sample(boolean online, double mspt, double heapRatio, int maximum) {

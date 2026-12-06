@@ -42,7 +42,8 @@ public final class LoadedSchedulerEvents {
         boolean online = server.getPlayerList().getPlayers().stream().anyMatch(player -> !(player instanceof FakePlayer));
         Runtime runtime = Runtime.getRuntime();
         double heap = (double) (runtime.totalMemory() - runtime.freeMemory()) / runtime.maxMemory();
-        double mspt = server.getAverageTickTimeNanos() / 1_000_000.0;
+        double mspt = LoadThrottle.effectiveMspt(server.getAverageTickTimeNanos() / 1_000_000.0,
+                server.tickRateManager().tickrate());
         LoadThrottle throttle = THROTTLES.computeIfAbsent(server, ignored -> new LoadThrottle(200));
         int capacity = throttle.sample(online, mspt, heap, Config.MAX_LOADED_SLOTS.get());
         LoadedFairScheduler scheduler = SCHEDULERS.get(server);
