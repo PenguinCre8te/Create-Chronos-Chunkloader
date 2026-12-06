@@ -16,6 +16,7 @@ import io.github.penguincre8te.create_chronoschunkloader.Config;
 /** Server-wide coordination for loaders whose block entities are currently ticking. */
 public final class LoadedSchedulerEvents {
     private static final Map<MinecraftServer, LoadedFairScheduler> SCHEDULERS = new WeakHashMap<>();
+    private static final Map<MinecraftServer, LoadThrottle> THROTTLES = new WeakHashMap<>();
     private static final double BALANCE_LIMIT = 12000;
 
     private LoadedSchedulerEvents() { }
@@ -38,16 +39,27 @@ public final class LoadedSchedulerEvents {
 
     public static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
+        boolean online = server.getPlayerList().getPlayers().stream().anyMatch(player -> !(player instanceof FakePlayer));
+        Runtime runtime = Runtime.getRuntime();
+        double heap = (double) (runtime.totalMemory() - runtime.freeMemory()) / runtime.maxMemory();
+        double mspt = server.getAverageTickTimeNanos() / 1_000_000.0;
+        LoadThrottle throttle = THROTTLES.computeIfAbsent(server, ignored -> new LoadThrottle(200));
+        int capacity = throttle.sample(online, mspt, heap, Config.MAX_LOADED_SLOTS.get());
         LoadedFairScheduler scheduler = SCHEDULERS.get(server);
         if (scheduler == null) return;
-        boolean online = server.getPlayerList().getPlayers().stream().anyMatch(player -> !(player instanceof FakePlayer));
-        scheduler.endTick(online, Config.MAX_LOADED_SLOTS.get());
+        scheduler.endTick(online, capacity);
         if (server.getTickCount() % 20 == 0)
             LoaderRegistry.get(server).setSchedulerSnapshot(scheduler.snapshot());
     }
 
+    public static boolean isEmergency(MinecraftServer server) {
+        LoadThrottle throttle = THROTTLES.get(server);
+        return throttle != null && throttle.emergency();
+    }
+
     public static void onStop(ServerStoppedEvent event) {
         SCHEDULERS.remove(event.getServer());
+        THROTTLES.remove(event.getServer());
     }
 
     public static void onStopping(ServerStoppingEvent event) {

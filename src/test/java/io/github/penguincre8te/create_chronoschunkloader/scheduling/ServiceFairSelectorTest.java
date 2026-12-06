@@ -13,6 +13,15 @@ class ServiceFairSelectorTest {
     private static final ServiceFairSelector.Loader B2 = new ServiceFairSelector.Loader(id(2), id(22), 2);
 
     @Test
+    void groupSelectionPrioritizesOwnersOwedServiceAndNeverSplitsGroups() {
+        var selector = new ServiceFairSelector(100);
+        for (int i = 0; i < 10; i++) selector.account(true, Set.of(id(1), id(2)), Set.of(id(1)));
+        assertEquals(List.of(B1, B2), selector.selectGroups(List.of(A, B1, B2), 2));
+        assertEquals(List.of(A), selector.selectGroups(List.of(A, B1, B2), 1));
+        assertEquals(3, selector.selectGroups(List.of(A, B1, B2), 3).size());
+    }
+
+    @Test
     void actualServiceIsEqualByOwnerAndWeightedWithinOwner() {
         var scheduler = new ServiceFairSelector(1000);
         int a = 0, b = 0, b1 = 0;

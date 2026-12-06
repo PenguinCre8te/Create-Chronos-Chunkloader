@@ -56,6 +56,27 @@ public final class ServiceFairSelector {
         return List.copyOf(result);
     }
 
+    /** Select whole owner groups, counting each eligible loader against the budget. */
+    public List<Loader> selectGroups(List<Loader> eligible, int capacity) {
+        if (capacity < 0) throw new IllegalArgumentException("negative capacity");
+        Map<UUID, List<Loader>> groups = new HashMap<>();
+        Set<UUID> ids = new HashSet<>();
+        for (Loader loader : eligible) {
+            if (!ids.add(loader.id())) throw new IllegalArgumentException("duplicate loader id");
+            groups.computeIfAbsent(loader.owner(), ignored -> new ArrayList<>()).add(loader);
+        }
+        List<UUID> order = groups.keySet().stream()
+                .sorted(Comparator.<UUID>comparingDouble(ledger::balance).reversed().thenComparing(Comparator.naturalOrder())).toList();
+        List<Loader> result = new ArrayList<>();
+        for (UUID owner : order) {
+            List<Loader> group = groups.get(owner);
+            if (group.size() > capacity - result.size()) continue;
+            group.sort(Comparator.comparing(Loader::id));
+            result.addAll(group);
+        }
+        return List.copyOf(result);
+    }
+
     private Loader selectLoader(UUID owner, List<Loader> loaders) {
         loaders.sort(Comparator.comparing(Loader::id));
         Map<UUID, Double> ownerCredits = credits.computeIfAbsent(owner, ignored -> new HashMap<>());

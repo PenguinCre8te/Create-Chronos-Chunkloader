@@ -16,8 +16,8 @@ public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.IntValue MAX_LOADED_SLOTS = BUILDER
-            .comment("Maximum concurrently scheduled loaded Chronos loaders. Unloaded loaders are not yet awakened automatically.")
-            .defineInRange("maxLoadedLoaderSlots", 4, 1, 256);
+            .comment("Maximum concurrently scheduled loaders across all owners. Eligible loaders of each observed owner are admitted as a group.")
+            .defineInRange("maxLoadedLoaderSlots", 64, 1, 256);
 
     public static final ModConfigSpec.BooleanValue LOG_DIRT_BLOCK = BUILDER
             .comment("Whether to log the dirt block on common setup")

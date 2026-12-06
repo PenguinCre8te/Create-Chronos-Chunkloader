@@ -17,6 +17,7 @@ public final class LoadedFairScheduler {
     private Set<UUID> admitted = Set.of();
     private Set<UUID> pending;
     private int untilDecision;
+    private int lastCapacity;
 
     public LoadedFairScheduler(double balanceLimit, int epochTicks) {
         if (epochTicks < 1) throw new IllegalArgumentException("invalid epoch");
@@ -39,6 +40,7 @@ public final class LoadedFairScheduler {
             admitted = Set.of();
             pending = null;
             untilDecision = 0;
+            lastCapacity = 0;
             observed.clear();
             serving.clear();
             return;
@@ -47,24 +49,39 @@ public final class LoadedFairScheduler {
         observed.values().forEach(loader -> owners.add(loader.owner()));
         serving.retainAll(owners);
         selector.account(true, owners, serving);
-        if (pending != null) {
+        if (capacity == 0) {
+            admitted = Set.of();
+            pending = null;
+            untilDecision = 0;
+        } else if (pending != null) {
             Set<UUID> stillEligible = new HashSet<>(pending);
             stillEligible.retainAll(observed.keySet());
             admitted = Set.copyOf(stillEligible);
             pending = null;
         }
-        if (--untilDecision <= 0 || (admitted.isEmpty() && pending == null)) {
-            List<ServiceFairSelector.Loader> choices = selector.select(new ArrayList<>(observed.values()), capacity);
+        Set<UUID> ownersWithAdmitted = new HashSet<>();
+        observed.values().stream().filter(loader -> admitted.contains(loader.id())).forEach(loader -> ownersWithAdmitted.add(loader.owner()));
+        boolean groupChanged = observed.values().stream().anyMatch(loader -> ownersWithAdmitted.contains(loader.owner()) && !admitted.contains(loader.id()));
+        if (capacity > 0 && (--untilDecision <= 0 || capacity != lastCapacity || groupChanged || (admitted.isEmpty() && pending == null))) {
+            List<ServiceFairSelector.Loader> choices = selector.selectGroups(new ArrayList<>(observed.values()), capacity);
             Set<UUID> next = new HashSet<>();
             choices.forEach(loader -> next.add(loader.id()));
             if (!next.equals(admitted)) {
                 Set<UUID> retained = new HashSet<>(admitted);
                 retained.retainAll(next);
+                // If an owner's group changed, restart the whole observed group after the barrier.
+                for (UUID owner : ownersWithAdmitted) {
+                    boolean changed = observed.values().stream().anyMatch(loader -> loader.owner().equals(owner)
+                            && admitted.contains(loader.id()) != next.contains(loader.id()));
+                    if (changed) observed.values().stream().filter(loader -> loader.owner().equals(owner))
+                            .forEach(loader -> retained.remove(loader.id()));
+                }
                 admitted = Set.copyOf(retained);
                 pending = Set.copyOf(next);
             }
             untilDecision = epochTicks;
         }
+        lastCapacity = capacity;
         observed.clear();
         serving.clear();
     }
