@@ -40,12 +40,9 @@ public final class LoadedSchedulerEvents {
     public static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         boolean online = server.getPlayerList().getPlayers().stream().anyMatch(player -> !(player instanceof FakePlayer));
-        Runtime runtime = Runtime.getRuntime();
-        double heap = (double) (runtime.totalMemory() - runtime.freeMemory()) / runtime.maxMemory();
-        double mspt = LoadThrottle.effectiveMspt(server.getAverageTickTimeNanos() / 1_000_000.0,
-                server.tickRateManager().tickrate());
+        double mspt = server.getAverageTickTimeNanos() / 1_000_000.0;
         LoadThrottle throttle = THROTTLES.computeIfAbsent(server, ignored -> new LoadThrottle(200));
-        int capacity = throttle.sample(online, mspt, heap, Config.MAX_LOADED_SLOTS.get());
+        int capacity = throttle.sample(online, mspt, Config.MAX_LOADED_SLOTS.get());
         LoadedFairScheduler scheduler = SCHEDULERS.get(server);
         if (scheduler == null) return;
         scheduler.endTick(online, capacity);
@@ -53,9 +50,9 @@ public final class LoadedSchedulerEvents {
             LoaderRegistry.get(server).setSchedulerSnapshot(scheduler.snapshot());
     }
 
-    public static boolean isEmergency(MinecraftServer server) {
+    public static boolean isOverTarget(MinecraftServer server) {
         LoadThrottle throttle = THROTTLES.get(server);
-        return throttle != null && throttle.emergency();
+        return throttle != null && throttle.overTarget();
     }
 
     public static void onStop(ServerStoppedEvent event) {

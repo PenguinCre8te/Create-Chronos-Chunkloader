@@ -52,7 +52,7 @@ public final class LoaderWakeEvents {
         MinecraftServer server = event.getServer();
         State state = STATES.computeIfAbsent(server, ignored -> new State());
         boolean online = server.getPlayerList().getPlayers().stream().anyMatch(player -> !(player instanceof FakePlayer));
-        if (!online || LoadedSchedulerEvents.isEmergency(server)) {
+        if (!online || LoadedSchedulerEvents.isOverTarget(server)) {
             state.release();
             return;
         }
