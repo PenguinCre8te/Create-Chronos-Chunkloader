@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check release version
+        id: artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^mod_version[[:space:]]*=[[:space:]]*//p' gradle.properties | tr -d '\r')
+          mod_id=$(sed -n 's/^mod_id[[:space:]]*=[[:space:]]*//p' gradle.properties | tr -d '\r')
+          if [[ -z "$version" || -z "$mod_id" || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Tag must match v<mod_version> in gradle.properties" >&2
+            exit 1
+          fi
+          echo "path=build/libs/${mod_id}-${version}.jar" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        run: bash ./gradlew build
+
+      - name: Check release artifact
+        env:
+          ARTIFACT: ${{ steps.artifact.outputs.path }}
+        run: test -f "$ARTIFACT"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.artifact.outputs.path }}
+          fail_on_unmatched_files: true
+          generate_release_notes: true
